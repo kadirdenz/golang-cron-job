@@ -1,0 +1,82 @@
+basePath: /
+definitions:
+  handler.Response:
+    properties:
+      data: {}
+      message:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: This is a cron job API.
+  title: Cron Job API
+  version: "1.0"
+paths:
+  /api/messages/sent:
+    get:
+      consumes:
+      - application/json
+      description: Get all sent messages
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Sent messages
+          schema:
+            $ref: '#/definitions/handler.Response'
+        "500":
+          description: Failed to get sent messages
+          schema:
+            $ref: '#/definitions/handler.Response'
+      summary: Get Sent Messages
+      tags:
+      - Message
+  /api/scheduler/start:
+    post:
+      consumes:
+      - application/json
+      description: Start the scheduler
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Scheduler started
+          schema:
+            $ref: '#/definitions/handler.Response'
+      summary: Start Scheduler
+      tags:
+      - Scheduler
+  /api/scheduler/stop:
+    post:
+      consumes:
+      - application/json
+      description: Stop the scheduler
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Scheduler stopped
+          schema:
+            $ref: '#/definitions/handler.Response'
+      summary: Stop Scheduler
+      tags:
+      - Scheduler
+  /health:
+    get:
+      consumes:
+      - application/json
+      description: Check if the server is running
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Health check successful
+          schema:
+            $ref: '#/definitions/handler.Response'
+      summary: Health Check
+      tags:
+      - Health
+schemes:
+- http
+swagger: "2.0"

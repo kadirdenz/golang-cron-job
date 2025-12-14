@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: golang-cron-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cronjob_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cron_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: golang-cron-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cron_network
+
+  migration:
+    image: migrate/migrate:v4.17.0
+    container_name: golang-cron-migration
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./infrastructure/datasource/migrations:/migrations
+    command: >
+      -path ./migrations
+      -database postgres://postgres:postgres@postgres:5432/cronjob_db?sslmode=disable
+      up
+    networks:
+      - cron_network
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    container_name: golang-cron-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+    environment:
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=postgres
+      - DATABASE_PASSWORD=postgres
+      - DATABASE_DB=cronjob_db
+      - DATABASE_SSL_MODE=disable
+      - CACHE_HOST=redis
+      - CACHE_PORT=6379
+      - CACHE_PASSWORD=password
+      - CACHE_DB=0
+      - API_BASE_URL=https://webhook.site/77b61500-7041-4821-a16a-63f2fe3f7403
+      - API_TIMEOUT=30
+      - API_RETRY_COUNT=3
+      - API_RETRY_WAIT_TIME=1
+      - API_RETRY_MAX_WAIT_TIME=5
+      - API_DEBUG=false
+      - API_API_KEY=INS.me1x9uMcyYGlhKKQVPoc.b*3j9aZwRTOcA2Ywo
+      - SCHEDULER_INTERVAL=120
+      - SERVER_PORT=8080
+    networks:
+      - cron_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  cron_network:
+    driver: bridge
